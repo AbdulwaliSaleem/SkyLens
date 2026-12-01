@@ -33,11 +33,11 @@ export interface Sat{
     satrec: SatRec;
 }
 
-export interface Oberver{
+export interface Observer{
     latitude: number;
     longitude: number;
     heightKm: number;
-    source: 'gas' | 'manual' | 'default';
+    source: 'gps' | 'manual' | 'default';
     accuracyM?: number;
 }
 
@@ -48,6 +48,6 @@ export interface SatPosition{
     altitudeKm: number;
     latitude: number;
     longitude: number;
-    speedKms: number;
+    speedKmS: number;
     compass: string;
 }
