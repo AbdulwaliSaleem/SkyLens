@@ -1,9 +1,15 @@
 import { defineConfig } from 'vite'
+import basicsSsl from '@vitejs/plugin-basic-ssl'; 
 
-// https://vite.dev/config/
+const API_TARGET = 'https://skylens-roan.vercel.app'
+
 export default defineConfig({
-  devtools: {
-    // Remove this `apply` property to enable devtools for build as well
-    apply: 'serve',
+  plugins: [basicsSsl()],
+  worker: { format: 'es' },
+  server: {
+    host: true,
+    proxy: {
+      '/api': {target: API_TARGET, changeOrigin: true},
+    },
   },
-})
+});
