@@ -1,5 +1,6 @@
 import type { Observer, Sat } from "../types";
-import { aboveHorizon, positionAt } from "../orbit/propagate";
+import type { TopItem } from '../orbit/client';
+import { compassWord, positionAt } from "../orbit/propagate";
 import { $, escapeHtml } from './dom';
 
 const ISS_ID = 25544;
@@ -9,6 +10,8 @@ interface PanelOptions {
     getObserver: () => Observer;
     updated: string;
     fromCache: boolean;
+    getTop: () => TopItem[];
+    getWorkerMs: () => number;
 }
 
 const row = (label: string, value: string) => `<dt>${label}</dt><dd>${value}</dd>`;
@@ -55,14 +58,14 @@ export function createDebugPanel(root: HTMLElement, opts: PanelOptions) {
     }
 
     function renderTop() {
-        const items = aboveHorizon(sats, getObserver(), new Date(), 10);
-        topList.innerHTML = items
+        topList.innerHTML = opts
+        .getTop()
         .map(
-            ({ sat, pos }) => `
+            ({ sat, azimuth, elevation }) => `
             <li>
             <span class="name">${escapeHtml(sat.name)}</span>
             <span class="tag tag-${sat.category}">${sat.category}</span>
-            <span class="num">${pos.elevation.toFixed(0)}° ${pos.compass}</span>
+            <span class="num">${elevation.toFixed(0)}° ${compassWord(azimuth)}</span>
             </li>`,
         )
         .join('');
@@ -72,7 +75,7 @@ export function createDebugPanel(root: HTMLElement, opts: PanelOptions) {
         const time = new Date(opts.updated).toLocaleTimeString();
         meta.textContent = 
             `${sats.length.toLocaleString()} objects · data from ${time}` +
-            `${opts.fromCache ? ` (saved copy)`: ''} · location: ${o.source} ` +
+            `${opts.fromCache ? ` (saved copy)`: ''} · worker ${opts.getWorkerMs().toFixed(0)} ms · location: ${o.source} ` +
             `(${o.latitude.toFixed(3)}, ${o.longitude.toFixed(3)})`;
     }
     let timers: number[] = [];
@@ -84,7 +87,7 @@ export function createDebugPanel(root: HTMLElement, opts: PanelOptions) {
             renderMeta();
             timers = [
                 window.setInterval(renderIss, 1000),
-                window.setInterval(renderTop, 3000),
+                window.setInterval(renderTop, 1000),
                 window.setInterval(renderMeta, 5000),
             ];
         },

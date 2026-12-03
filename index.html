@@ -8,14 +8,30 @@
   </head>
   <body>
     <video id="camera" muted playsinline></video>
-    
+    <canvas id="overlay" hidden></canvas>
+
+    <div id="hud" class="hud" hidden>
+      <div class="hud-row">
+        <span id="hud-look" class="hud-look"></span>
+        <span id="hud-mode" class="hud-mode"></span>
+      </div>
+      <div class="hud-row">
+        <button id="fov-minus" class="hud-btn" type="button" aria-label="Zoom in">-</button>
+        <span id="fov-value" class="hud-fov"></span>
+        <button id="fov-plus" class="hud-btn" type="button" aria-label="Zoom out">+</button>
+        <button id="look-iss" class="hud-btn" type="button" hidden>Look at ISS</button>
+      </div>
+    </div>
+
     <main id="start-screen" class="start-screen">
       <h1>skylens</h1>
       <p class="tagline">Point your phone at the sky. See every satellite above you.</p>
       <button id="start-btn" class="big-btn" type="button">Start</button>
       <p id="status" class="status" role="status"></p>
     </main>
+    
     <aside id="panel" class="panel" hidden>
+      <button id="panel-toggle" class="panel-toggle" type="button" aria-expanded="true">Hide details</button>
       <div id="panel-body"></div>
       <form id="location-form" class="location-form">
         <label for="location-input">Wrong place? Type latitude, longitude:</label>

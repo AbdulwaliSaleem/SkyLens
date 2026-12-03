@@ -18,6 +18,7 @@ interface Cached {
 
 export interface LoadResult {
     sats: Sat[];
+    rows: SatRow[];
     updated: string;
     fromCache: boolean;
 }
@@ -48,7 +49,7 @@ async function download(): Promise<ApiResponse> {
     return (await res.json()) as ApiResponse;
 }
 
-function rowToSat (row: SatRow): Sat | null {
+export function rowToSat (row: SatRow): Sat | null {
     const [name, objectId, noradId, category, epoch, mm, ecc, inc, raan, argp, ma, bstar, mmDot, mmDdot] = row;
     try {
         const satrec = json2satrec({
@@ -96,5 +97,5 @@ export async function loadSats(): Promise<LoadResult> {
   }
 
   const sats = data.rows.map(rowToSat).filter((s): s is Sat => s !== null);
-  return { sats, updated: data.updated, fromCache };
+  return { sats, rows: data.rows, updated: data.updated, fromCache };
 }
