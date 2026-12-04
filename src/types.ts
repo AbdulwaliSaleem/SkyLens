@@ -28,6 +28,7 @@ export type SatRow = [
 
 export interface Sat{
     name: string;
+    objectId: string;
     noradId: number;
     category: Category;
     satrec: SatRec;

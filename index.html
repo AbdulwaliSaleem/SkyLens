@@ -20,8 +20,19 @@
         <span id="fov-value" class="hud-fov"></span>
         <button id="fov-plus" class="hud-btn" type="button" aria-label="Zoom out">+</button>
         <button id="look-iss" class="hud-btn" type="button" hidden>Look at ISS</button>
+        <button id="voice-btn" class="hud-btn" type="button" aria-pressed="false">Voice off</button>
+        <button id="calib-btn" class="hud-btn" type="button" hidden>Moon fix</button>
       </div>
+      <div id="filters" class="filters"></div>
     </div>
+
+    <div id="calib-bar" class="calib-bar" hidden>
+      <p id="calib-text"></p>
+      <button id="calib-cancel" class="hud-btn" type="button">Cancel</button>
+      <button id="calib-reset" class="hud-btn" type="button">Reset</button>
+    </div>
+
+    <section id="details" class="card details" hidden></section>
 
     <main id="start-screen" class="start-screen">
       <h1>skylens</h1>
@@ -29,10 +40,12 @@
       <button id="start-btn" class="big-btn" type="button">Start</button>
       <p id="status" class="status" role="status"></p>
     </main>
-    
+
     <aside id="panel" class="panel" hidden>
       <button id="panel-toggle" class="panel-toggle" type="button" aria-expanded="true">Hide details</button>
+      <section id="pass-card" class="card"></section>
       <div id="panel-body"></div>
+      <section id="sat-list" class="card"></section>
       <form id="location-form" class="location-form">
         <label for="location-input">Wrong place? Type latitude, longitude:</label>
         <div class="location-row">

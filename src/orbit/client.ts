@@ -1,6 +1,7 @@
 import type { Observer, Sat, SatRow } from '../types';
 import type { FromWorker, ToWorker } from './messages';
-import { toAzEl } from '../math/vec';
+import { toAzEl, toDeg, wrap360 } from '../math/vec';
+import { CATEGORIES } from '../render/colors';
 
 const STEP_MS = 1000;
 
@@ -13,9 +14,13 @@ export interface TopItem {
 export interface OrbitClient {
     readonly sats: Sat[];
     readonly workerMs: number;
+    readonly ready: boolean;
     sample(now: number, out: Float32Array): boolean;
     rangeKm(i: number): number;
     top(): TopItem[];
+    elevationDeg(i: number): number;
+    azimuthDeg(i: number): number;
+    aboveCounts(): number[];
     stop(): void;
 }
 
@@ -70,6 +75,9 @@ export function createOrbitClient(rows: SatRow[], allSats: Sat[], getObserver: (
         get workerMs() {
             return workerMs;
         },
+        get ready() {
+            return next !== null;
+        },
         sample(now, out) {
             if (!next || out.length !== next.dirs.length) return false;
             const a = prev ?? next;
@@ -89,6 +97,20 @@ export function createOrbitClient(rows: SatRow[], allSats: Sat[], getObserver: (
                 const { azimuth, elevation } = toAzEl({ x: snap.dirs[i * 3], y: snap.dirs[i * 3 + 1], z: snap.dirs[i * 3 + 2] });
                 return { sat: sats[i], azimuth, elevation };
             });
+        },
+        elevationDeg(i) {
+            return next ? toDeg(Math.asin(next.dirs[i * 3 + 2])) : NaN;
+        },
+        azimuthDeg(i) {
+            return next ? wrap360(toDeg(Math.atan2(next.dirs[i * 3], next.dirs[i * 3 + 1]))) : NaN;
+        },
+        aboveCounts() {
+            const counts = CATEGORIES.map(() => 0);
+            if (!next) return counts;
+            for (let i = 0; i < sats.length; i++) {
+                if (next.dirs[i * 3 + 2] > 0) counts[CATEGORIES.indexOf(sats[i].category)]++;
+            }
+            return counts;
         },
         stop() {
             clearInterval(timer);

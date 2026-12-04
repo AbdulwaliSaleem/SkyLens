@@ -69,7 +69,7 @@ export function rowToSat (row: SatRow): Sat | null {
             ELEMENT_SET_NO: 999,
         });
         if (satrec.error !== SatRecError.None) return null;
-        return { name, noradId, category, satrec };
+        return { name, objectId, noradId, category, satrec };
     }
     catch {
         return null;

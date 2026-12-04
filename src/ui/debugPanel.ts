@@ -1,6 +1,7 @@
 import type { Observer, Sat } from "../types";
 import type { TopItem } from '../orbit/client';
 import { compassWord, positionAt } from "../orbit/propagate";
+import { visibilityAt } from '../orbit/visibility';
 import { $, escapeHtml } from './dom';
 
 const ISS_ID = 25544;
@@ -47,10 +48,12 @@ export function createDebugPanel(root: HTMLElement, opts: PanelOptions) {
             return;
         }
         const up = p.elevation > 0;
+        const seen = visibilityAt(iss, getObserver(), new Date(), p.elevation).visible;
         stats.innerHTML =
             row('Look toward', `${p.azimuth.toFixed(1)}° (${p.compass})`) +
             row('Height in sky', `${p.elevation.toFixed(1)}°`) +
             row('Status', up ? '<span class="up">Above your horizon</span>' : 'Below your horizon') +
+            row('Naked eye', seen ? '<span class="up">Visible now</span>' : 'Not visible now') +
             row('Distance', km(p.rangeKm)) +
             row('Altitude', km(p.altitudeKm)) +
             row('Speed', `${p.speedKmS.toFixed(2)} km/s`) +

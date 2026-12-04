@@ -2,18 +2,36 @@ import type { Mat3 } from '../math/rotation';
 import type { ScreenPoint, View } from '../math/project';
 import { makeView, projectXYZ, screenAngleTo } from '../math/project';
 import { fromAzEl, toAzEl, vec } from '../math/vec';
+import type { Vec3 } from '../math/vec';
+import type { Category } from '../types';
 import type { OrbitClient } from '../orbit/client';
 import { compassWord } from '../orbit/propagate';
 import { CATEGORIES, CATEGORY_COLORS } from './colors';
 
 const ISS_ID = 25544;
 const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+const MAX_LABELS = 40;
+const PRIORITY: Record<Category, number> = {
+    station: 0,
+    bright: 1,
+    science: 2,
+    weather: 2,
+    navigation: 3,
+    starlink: 4,
+    debris: 4,
+};
+const PRIORITY_LEVELS = 5;
 
 export interface OverlayOptions {
     canvas: HTMLCanvasElement;
     client: OrbitClient;
     getRotation: (now: number) => Mat3;
     getFov: () => number;
+    isCategoryOn: (categoryIndex: number) => boolean;
+    getSelected: () => number;
+    getTrail: () => Float32Array | null;
+    getMoon: () => Vec3 | null;
+    isCalibrating: () => boolean;
 }
 
 function get2d(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
@@ -22,7 +40,8 @@ function get2d(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
     return ctx;
 }
 
-export function createOverlay({ canvas, client, getRotation, getFov }: OverlayOptions) {
+export function createOverlay(opts: OverlayOptions) {
+    const { canvas, client, getRotation, getFov, isCategoryOn, getSelected, getTrail, getMoon, isCalibrating } = opts;
     const ctx = get2d(canvas);
     let width = 0;
     let height = 0;
@@ -44,6 +63,8 @@ export function createOverlay({ canvas, client, getRotation, getFov }: OverlayOp
     let shown = new Uint8Array(0);
     let catIndex = new Uint8Array(0);
     let issIndex = -1;
+    let prio = new Uint8Array(0);
+    let labelW = new Float32Array(0);
     const p: ScreenPoint = { x: 0, y: 0 };
 
     function ensureBuffers() {
@@ -55,6 +76,8 @@ export function createOverlay({ canvas, client, getRotation, getFov }: OverlayOp
         shown = new Uint8Array(n);
         catIndex = Uint8Array.from(client.sats, (s) => CATEGORIES.indexOf(s.category));
         issIndex = client.sats.findIndex((s) => s.noradId === ISS_ID);
+        prio = Uint8Array.from(client.sats, (s) => PRIORITY[s.category]);
+        labelW = new Float32Array(n);
     }
 
     const onScreen = (margin: number) => p.x >= -margin && p.x <= width + margin && p.y >= -margin && p.y <= height + margin;
@@ -122,6 +145,7 @@ export function createOverlay({ canvas, client, getRotation, getFov }: OverlayOp
             shown[i] = 0;
             const z = dirs[i * 3 + 2];
             if (!(z > 0)) continue;
+            if (!isCategoryOn(catIndex[i])) continue;
             if (projectXYZ(m, dirs[i * 3], dirs[i * 3 + 1], z, view, p) && onScreen(4)) {
                 sx[i] = p.x;
                 sy[i] = p.y;
@@ -196,11 +220,140 @@ export function createOverlay({ canvas, client, getRotation, getFov }: OverlayOp
     }
 
     function drawCrosshair() {
-        ctx.strokeStyle = 'rgba(255,255,255,0.5)';
-        ctx.lineWidth = 1;
+        const calibrating = isCalibrating();
+        ctx.strokeStyle = calibrating ? '#fef3c7' : 'rgba(255,255,255,0.5)';
+        ctx.lineWidth = calibrating ? 2 : 1;
         ctx.beginPath();
-        ctx.arc(width / 2, height / 2, 14, 0, Math.PI * 2);
+        ctx.arc(width / 2, height / 2, calibrating ? 24 : 14, 0, Math.PI * 2);
         ctx.stroke();
+    }
+
+    const boxes = new Float32Array((MAX_LABELS + 4) * 4);
+    let boxCount = 0;
+
+    function isFree(x: number, y: number, w: number, h: number): boolean {
+        if (x < 0 || y < 0 || x + w > width || y + h > height) return false;
+        for (let b = 0; b < boxCount; b++) {
+            const k = b * 4;
+            if (x < boxes[k] + boxes[k + 2] && x + w > boxes[k] && y < boxes[k + 1] + boxes[k + 3] && y + h > boxes[k + 1]) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    function claim(x: number, y: number, w: number, h: number) {
+        if (boxCount * 4 + 4 > boxes.length) return;
+        const k = boxCount * 4;
+        boxes[k] = x;
+        boxes[k + 1] = y;
+        boxes[k + 2] = w;
+        boxes[k + 3] = h;
+        boxCount++;
+    }
+
+    function drawLabels() {
+        const n = client.sats.length;
+        const selected = getSelected();
+        if (issIndex >= 0 && shown[issIndex]) claim(sx[issIndex] + 12, sy[issIndex] - 10, 160, 20);
+        ctx.font = '11px system-ui, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        for (let level = 0; level < PRIORITY_LEVELS && boxCount < MAX_LABELS; level++) {
+            for (let i = 0; i < n && boxCount < MAX_LABELS; i++) {
+                if (!shown[i] || prio[i] !== level || i === issIndex || i === selected) continue;
+                const name = client.sats[i].name;
+                if (!labelW[i]) labelW[i] = ctx.measureText(name).width;
+                const w = labelW[i] + 4;
+                const y = sy[i] - 7;
+                let x = sx[i] + 5;
+                if (!isFree(x, y, w, 14)) {
+                    x = sx[i] - 5 - w;
+                    if (!isFree(x, y, w, 14)) continue;
+                }
+                claim(x, y, w, 14);
+                ctx.fillText(name, x + 2, y + 11);
+            }
+        }
+    }
+
+    function drawSelected(m: Mat3, view: View) {
+        const i = getSelected();
+        if (i < 0 || i === issIndex) return;
+        const d = vec(dirs[i * 3], dirs[i * 3 + 1], dirs[i * 3 + 2]);
+        if (Number.isNaN(d.x)) return;
+        const name = client.sats[i].name;
+        if (projectXYZ(m, d.x, d.y, d.z, view, p) && onScreen(0)) {
+            ctx.globalAlpha = d.z > 0 ? 1 : 0.5;
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 9, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 13px system-ui, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText(name, p.x + 13, p.y + 4);
+            ctx.globalAlpha = 1;
+            claim(p.x + 11, p.y - 9, ctx.measureText(name).width + 4, 18);
+        } else {
+            drawArrow(screenAngleTo(m, d), name);
+        }
+    }
+
+    function drawTrail(m: Mat3, view: View) {
+        const trail = getTrail();
+        const i = getSelected();
+        if (!trail || i < 0) return;
+        const count = trail.length / 3;
+        const mid = Math.floor(count / 2);
+        const at = (k: number) => vec(trail[k * 3], trail[k * 3 + 1], trail[k * 3 + 2]);
+        ctx.strokeStyle = CATEGORY_COLORS[client.sats[i].category];
+        ctx.lineWidth = 2;
+        ctx.globalAlpha = 0.4;
+        ctx.setLineDash([4, 5]);
+        skyLine(m, view, mid, (k) => at(k));
+        ctx.globalAlpha = 0.9;
+        ctx.setLineDash([]);
+        skyLine(m, view, count - 1 - mid, (k) => at(mid + k));
+        ctx.globalAlpha = 1;
+    }
+
+    function drawMoon(m: Mat3, view: View) {
+        const d = getMoon();
+        if (!d) return;
+        const calibrating = isCalibrating();
+        if (projectXYZ(m, d.x, d.y, d.z, view, p) && onScreen(0)) {
+            ctx.globalAlpha = d.z > 0 ? 1 : 0.4;
+            ctx.strokeStyle = '#fef3c7';
+            ctx.lineWidth = calibrating ? 3 : 1.5;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, calibrating ? 22 : 12, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.fillStyle = '#fef3c7';
+            ctx.font = '12px system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('Moon', p.x, p.y + (calibrating ? 38 : 26));
+            ctx.globalAlpha = 1;
+        } else if (calibrating) {
+            drawArrow(screenAngleTo(m, d), 'Moon');
+        }
+    }
+
+    function pick(x: number, y: number): number {
+        let best = -1;
+        let bestDist = 28 * 28;
+        for (let i = 0; i < shown.length; i++) {
+            if (!shown[i]) continue;
+            const dx = sx[i] - x;
+            const dy = sy[i] - y;
+            const dist = dx * dx + dy * dy;
+            if (dist < bestDist) {
+                bestDist = dist;
+                best = i;
+            }
+        }
+        return best;
     }
 
     let raf = 0;
@@ -219,9 +372,14 @@ export function createOverlay({ canvas, client, getRotation, getFov }: OverlayOp
         ctx.clearRect(0, 0, width, height);
         drawGrid(m, view, lookAz);
         drawCompass(m, view);
+        drawMoon(m, view);
         if (client.sample(Date.now(), dirs)) {
+            boxCount = 0;
+            drawTrail(m, view);
             visible = drawSats(m, view);
             drawIss(m, view);
+            drawSelected(m, view);
+            drawLabels();
         }
         drawCrosshair();
 
@@ -247,5 +405,6 @@ export function createOverlay({ canvas, client, getRotation, getFov }: OverlayOp
         get visible() {
             return visible;
         },
+        pick,
     };
 }
