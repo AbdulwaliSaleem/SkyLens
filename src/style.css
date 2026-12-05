@@ -54,6 +54,11 @@ body {
   background: radial-gradient(circle at 50% 30%, #14213d 0%, var(--bg) 70%);
 }
 
+.start-logo {
+  width: 120px;
+  height: 120px;
+}
+
 .start-screen h1 {
   margin: 0;
   font-size: 3rem;

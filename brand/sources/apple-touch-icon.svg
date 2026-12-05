@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" viewBox="0 0 180 180" role="img" aria-label="skylens">
+  <title>skylens</title>
+  <desc>Full lens icon with safe padding on a near-black rounded square.</desc>
+<rect width="180" height="180" rx="36" fill="#05060a"/>
+  <defs>
+    <filter id="apple-touch-icon-glow" filterUnits="userSpaceOnUse" x="107.8508" y="56.6633" width="21.6" height="21.6" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="2"/>
+    </filter>
+  </defs>
+  <g id="apple-touch-icon-symbol" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="90" cy="90" r="51" fill="#0b1730"/>
+    <path d="M143.5426 58.74 A62 62 0 1 1 138.671 51.5925" fill="none" stroke="#e8ecf4" stroke-width="1.6"/>
+    <circle cx="90" cy="90" r="54" fill="none" stroke="#e8ecf4" stroke-width="2"/>
+    <path d="M90 36 V41" fill="none" stroke="#ff6b6b" stroke-width="1.2"/>
+    <path d="M144 90 H142 M90 144 V142 M36 90 H38" fill="none" stroke="#e8ecf4" stroke-width="1.2"/>
+    <path d="M39.8409 53.5573 A62 62 0 0 1 47.7161 44.6561" fill="none" stroke="#e8ecf4" stroke-width="1.8"/>
+    <circle cx="69" cy="72" r="0.7" fill="#e8ecf4" opacity="0.5"/>
+    <circle cx="105" cy="111" r="0.65" fill="#e8ecf4" opacity="0.45"/>
+    <circle cx="109" cy="53" r="0.55" fill="#e8ecf4" opacity="0.4"/>
+    <path d="M53 117 C75.434 117.7011 92.9531 86.9468 118.6508 67.4633" fill="none" stroke="#5cc8ff" stroke-width="1.05" stroke-dasharray="2 3" opacity="0.48"/>
+    <path d="M118.6508 67.4633 C129.6085 59.1554 142.0531 52.8968 157 52" fill="none" stroke="#5cc8ff" stroke-width="1.3"/>
+    <circle cx="118.6508" cy="67.4633" r="2.8" fill="#5cc8ff" opacity="0.52" filter="url(#apple-touch-icon-glow)"/>
+    <circle cx="118.6508" cy="67.4633" r="2.8" fill="#5cc8ff"/>
+  </g>
+</svg>
